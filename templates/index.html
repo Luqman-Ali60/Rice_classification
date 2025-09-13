@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Rice Classification</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background: #f5f5f5; }
+        .container { margin-top: 50px; }
+        .upload-box {
+            border: 3px dashed #bbb;
+            border-radius: 15px;
+            width: 350px;
+            height: 250px;
+            margin: auto;
+            background: #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            cursor: pointer;
+            transition: 0.3s;
+            overflow: hidden;
+            position: relative;
+        }
+        .upload-box:hover { border-color: #ff6600; }
+        .upload-box img {
+            display: none;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+        #result {
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333;
+        }
+        button {
+            margin-top: 20px;
+            padding: 10px 30px;
+            font-size: 18px;
+            border: none;
+            border-radius: 8px;
+            background: #ff6600;
+            color: #fff;
+            cursor: pointer;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🍚 Rice Classification</h1>
+
+        <div class="upload-box" id="drop-area" onclick="fileInput.click()">
+            <p id="placeholder">Drop Image Here<br>or<br>Click to Upload</p>
+            <input type="file" id="fileInput" accept="image/*" style="display:none">
+            <img id="preview" />
+        </div>
+
+        <button id="submitBtn" onclick="uploadImage()" disabled>Submit</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        const dropArea = document.getElementById('drop-area');
+        const fileInput = document.getElementById('fileInput');
+        const preview = document.getElementById('preview');
+        const placeholder = document.getElementById('placeholder');
+        const submitBtn = document.getElementById('submitBtn');
+        let selectedFile = null;
+
+        dropArea.addEventListener('dragover', e => {
+            e.preventDefault();
+            dropArea.style.borderColor = '#ff6600';
+        });
+
+        dropArea.addEventListener('dragleave', () => {
+            dropArea.style.borderColor = '#bbb';
+        });
+
+        dropArea.addEventListener('drop', e => {
+            e.preventDefault();
+            dropArea.style.borderColor = '#bbb';
+            handleFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', () => handleFile(fileInput.files[0]));
+
+        function handleFile(file) {
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = e => {
+                preview.src = e.target.result;
+                preview.style.display = 'block';
+                placeholder.style.display = 'none';
+                submitBtn.disabled = false;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function uploadImage() {
+            if (!selectedFile) return;
+
+            const formData = new FormData();
+            formData.append('file', selectedFile);
+
+            const res = await fetch('/predict', { method: 'POST', body: formData });
+            const data = await res.json();
+            document.getElementById('result').innerText = data.prediction;
+        }
+    </script>
+</body>
+</html>
